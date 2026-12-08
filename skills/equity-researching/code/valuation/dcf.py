@@ -267,6 +267,120 @@ def years_text(count):
 # Checking the inputs
 # ---------------------------------------------------------------------------
 
+def number_problem(name, value, low=None, high=None, positive=False):
+    """The problem with a value that must be a number inside its allowed range, or None."""
+    if not is_number(value):
+        return f"{name} must be a number"
+    if positive and value <= 0:
+        return f"{name} must be greater than 0"
+    if (low is not None and value < low) or (high is not None and value > high):
+        return (f"{name} is {value}, outside the allowed {low} to {high}"
+                " (rates are decimals: write 7% as 0.07)")
+    return None
+
+
+def number_problems(named_values, low=None, high=None, positive=False):
+    """The problems with (name, value) pairs, in order."""
+    found = (number_problem(name, value, low, high, positive) for name, value in named_values)
+    return [problem for problem in found if problem]
+
+
+def yearly(key, values):
+    """Each entry of a yearly list with its name: ("'sales' year 1", 3800.0), ..."""
+    return [(f"'{key}' year {position}", value) for position, value in enumerate(values, 1)]
+
+
+def key_problems(inp):
+    """Unknown inputs, an unknown continuing value method, and missing inputs."""
+    problems = [f"'{key}' is not an input this program knows"
+                for key in inp if key not in REQUIRED + OPTIONAL]
+    method = inp.get("continuing_value_method")
+    if "continuing_value_method" in inp and (not isinstance(method, str) or method not in METHODS):
+        problems.append("'continuing_value_method' must be one of: " + ", ".join(METHODS))
+        method = None
+    needed = REQUIRED + METHODS.get(method, [])
+    return problems + [f"'{key}' is missing" for key in needed if key not in inp]
+
+
+def range_problems(inp):
+    """Inputs outside their LIMITS. A driver may be a list, one entry per year."""
+    problems = []
+    for key, (low, high) in LIMITS.items():
+        if key not in inp:
+            continue
+        value = inp[key]
+        if key in DRIVERS and isinstance(value, list):
+            problems += number_problems(yearly(key, value), low, high) if value else [f"'{key}' is an empty list"]
+        else:
+            problems += number_problems([(f"'{key}'", value)], low, high)
+    return problems
+
+
+def line_problems(inp):
+    """Problems with the five lines, and whether every line has a list of amounts or a rate to build from."""
+    problems, lines_ok = [], True
+    for line, driver in LINES.items():
+        if line not in inp and driver not in inp:
+            problems.append(f"give '{line}' (yearly amounts) or '{driver}' (a rate)")
+            lines_ok = False
+        elif line in inp and (not isinstance(inp[line], list) or not inp[line]):
+            problems.append(f"'{line}' must be a list of yearly amounts, year 1 first")
+            lines_ok = False
+        elif line in inp:
+            problems += number_problems(yearly(line, inp[line]), positive=(line == "sales"))
+    return problems, lines_ok
+
+
+def starting_sales_problems(inp):
+    """Starting sales is needed when year 1 of a line comes from a rate."""
+    year_1_from_a_rate = [line for line in ("sales", "fixed_capital_investment", "working_capital_investment")
+                          if not isinstance(inp.get(line), list) or not inp[line]]
+    if year_1_from_a_rate and "starting_sales" not in inp:
+        return ["'starting_sales' is missing: year 1 of " + ", ".join(
+            f"'{line}'" for line in year_1_from_a_rate) + " comes from a rate"]
+    return []
+
+
+def amount_problems(inp):
+    """Nonoperating assets and debt (one number or named parts), then the inputs that must be above 0."""
+    named = []
+    for key in ("nonoperating_assets", "debt"):
+        if isinstance(inp.get(key), dict):
+            named += [(f"'{key}' part '{part}'", amount) for part, amount in inp[key].items()]
+        elif key in inp:
+            named.append((f"'{key}'", inp[key]))
+    positives = [(f"'{key}'", inp[key]) for key in ("starting_sales", "shares_outstanding", "share_price")
+                 if key in inp]
+    return number_problems(named) + number_problems(positives, positive=True)
+
+
+def settings_problems(inp, lines_ok):
+    """Discounting and the table's length, filling in their defaults; then the forecast period and base year."""
+    problems = []
+    if inp.setdefault("discounting", "year_end") not in DISCOUNTING:
+        problems.append("'discounting' must be one of: " + ", ".join(DISCOUNTING))
+    max_years = inp.setdefault("max_years", MAX_YEARS)
+    if not is_whole_number(max_years) or not 1 <= max_years <= 100:
+        problems.append("'max_years' must be a whole number from 1 to 100")
+        inp["max_years"] = MAX_YEARS
+    table = table_years(inp) if lines_ok else inp["max_years"]
+    return problems + period_problems(inp, table)
+
+
+def period_problems(inp, table):
+    """The forecast period (at most the table's length), the base year, and what to work out."""
+    problems = []
+    years = inp.get("forecast_years")
+    if "forecast_years" in inp and (not is_whole_number(years) or not 1 <= years <= table):
+        problems.append(f"'forecast_years' must be a whole number from 1 to {table}")
+    if "base_year" in inp and not is_whole_number(inp["base_year"]):
+        problems.append("'base_year' must be a whole number such as 2025")
+    if "forecast_years" not in inp and "share_price" not in inp:
+        problems.append("give 'forecast_years' (for the DCF), 'share_price'"
+                        " (for the reverse DCF), or both")
+    return problems
+
+
 def check_inputs(raw):
     """Return the inputs without their "_" notes, or raise InputError.
 
@@ -275,83 +389,10 @@ def check_inputs(raw):
     if not isinstance(raw, dict):
         raise InputError(["the inputs file must hold one JSON object: { ... }"])
     inp = {key: value for key, value in raw.items() if not key.startswith("_")}
-    problems = [f"'{key}' is not an input this program knows"
-                for key in inp if key not in REQUIRED + OPTIONAL]
-
-    method = inp.get("continuing_value_method")
-    if "continuing_value_method" in inp and (not isinstance(method, str) or method not in METHODS):
-        problems.append("'continuing_value_method' must be one of: " + ", ".join(METHODS))
-        method = None
-    needed = REQUIRED + METHODS.get(method, [])
-    problems += [f"'{key}' is missing" for key in needed if key not in inp]
-
-    def check(name, value, low=None, high=None, positive=False):
-        """Note a problem unless value is a number inside its allowed range."""
-        if not is_number(value):
-            problems.append(f"{name} must be a number")
-        elif positive and value <= 0:
-            problems.append(f"{name} must be greater than 0")
-        elif (low is not None and value < low) or (high is not None and value > high):
-            problems.append(f"{name} is {value}, outside the allowed {low} to {high}"
-                            " (rates are decimals: write 7% as 0.07)")
-
-    for key, (low, high) in LIMITS.items():
-        if key not in inp:
-            continue
-        if key in DRIVERS and isinstance(inp[key], list):
-            if not inp[key]:
-                problems.append(f"'{key}' is an empty list")
-            for position, item in enumerate(inp[key], 1):
-                check(f"'{key}' year {position}", item, low, high)
-        else:
-            check(f"'{key}'", inp[key], low, high)
-
-    lines_ok = True
-    for line, driver in LINES.items():
-        if line not in inp and driver not in inp:
-            problems.append(f"give '{line}' (yearly amounts) or '{driver}' (a rate)")
-            lines_ok = False
-        elif line in inp:
-            if not isinstance(inp[line], list) or not inp[line]:
-                problems.append(f"'{line}' must be a list of yearly amounts, year 1 first")
-                lines_ok = False
-            else:
-                for position, amount in enumerate(inp[line], 1):
-                    check(f"'{line}' year {position}", amount, positive=(line == "sales"))
-    year_1_from_a_rate = [line for line in ("sales", "fixed_capital_investment", "working_capital_investment")
-                          if not isinstance(inp.get(line), list) or not inp[line]]
-    if year_1_from_a_rate and "starting_sales" not in inp:
-        problems.append("'starting_sales' is missing: year 1 of " + ", ".join(
-            f"'{line}'" for line in year_1_from_a_rate) + " comes from a rate")
-
-    for key in ("nonoperating_assets", "debt"):
-        if isinstance(inp.get(key), dict):
-            for part, amount in inp[key].items():
-                check(f"'{key}' part '{part}'", amount)
-        elif key in inp:
-            check(f"'{key}'", inp[key])
-
-    for key in ("starting_sales", "shares_outstanding", "share_price"):
-        if key in inp:
-            check(f"'{key}'", inp[key], positive=True)
-
-    if inp.setdefault("discounting", "year_end") not in DISCOUNTING:
-        problems.append("'discounting' must be one of: " + ", ".join(DISCOUNTING))
-
-    max_years = inp.setdefault("max_years", MAX_YEARS)
-    if not is_whole_number(max_years) or not 1 <= max_years <= 100:
-        problems.append("'max_years' must be a whole number from 1 to 100")
-        inp["max_years"] = MAX_YEARS
-    table = table_years(inp) if lines_ok else inp["max_years"]
-    if "forecast_years" in inp:
-        years = inp["forecast_years"]
-        if not is_whole_number(years) or not 1 <= years <= table:
-            problems.append(f"'forecast_years' must be a whole number from 1 to {table}")
-    if "base_year" in inp and not is_whole_number(inp["base_year"]):
-        problems.append("'base_year' must be a whole number such as 2025")
-    if "forecast_years" not in inp and "share_price" not in inp:
-        problems.append("give 'forecast_years' (for the DCF), 'share_price'"
-                        " (for the reverse DCF), or both")
+    problems = key_problems(inp) + range_problems(inp)
+    found, lines_ok = line_problems(inp)
+    problems += found + starting_sales_problems(inp) + amount_problems(inp)
+    problems += settings_problems(inp, lines_ok)
 
     if not problems and inp["cost_of_capital"] <= growth_after_forecast_period(inp):
         problems.append("'cost_of_capital' must be higher than the growth assumed after"
@@ -625,32 +666,36 @@ def markdown_table(headers, rows):
     return "\n".join(lines)
 
 
-def report(result):
-    """The results as a short Markdown report."""
-    inp, rows = result["inputs"], result["rows"]
-    dcf, reverse = result["dcf"], result["reverse_dcf"]
-    base_year = inp.get("base_year")
+def year_label(year, base_year):
+    """Year 3, with its calendar year when the base year is known: "3 (2022)"."""
+    return f"{year} ({base_year + year})" if base_year is not None else str(year)
 
-    def year_text(year):
-        return f"{year} ({base_year + year})" if base_year is not None else str(year)
 
+def report_title(inp):
     name = " ".join(filter(None, [str(inp.get("company", "")),
                                   f"({inp['ticker']})" if inp.get("ticker") else ""]))
-    out = [f"# {name + ': ' if name else ''}DCF and reverse DCF", "",
-           "Method: Expectations Investing (Rappaport and Mauboussin)."
-           + (f" Year 0 is {base_year}." if base_year is not None else ""), ""]
+    base_year = inp.get("base_year")
+    return [f"# {name + ': ' if name else ''}DCF and reverse DCF", "",
+            "Method: Expectations Investing (Rappaport and Mauboussin)."
+            + (f" Year 0 is {base_year}." if base_year is not None else ""), ""]
 
-    # --- Inputs ---
+
+def line_input(inp, line, driver):
+    """A line's row in the inputs table: its amounts (then its rate, if it has one), or only its rate."""
+    amount_label, rate_label = LINE_LABELS[line]
+    if line not in inp:
+        return rate_label, driver_text(inp[driver])
+    text = ", ".join(money(amount) for amount in inp[line])
+    if driver in inp:
+        text += f"; then {rate_label[0].lower() + rate_label[1:]} {driver_text(inp[driver])}"
+    return amount_label, text
+
+
+def input_rows(result):
+    """The (label, value) rows of the inputs table."""
+    inp, dcf, reverse = result["inputs"], result["dcf"], result["reverse_dcf"]
     lines = [("Starting sales", money(inp["starting_sales"]))] if "starting_sales" in inp else []
-    for line, driver in LINES.items():
-        amount_label, rate_label = LINE_LABELS[line]
-        if line in inp:
-            text = ", ".join(money(amount) for amount in inp[line])
-            if driver in inp:
-                text += f"; then {rate_label[0].lower() + rate_label[1:]} {driver_text(inp[driver])}"
-            lines.append((amount_label, text))
-        else:
-            lines.append((rate_label, driver_text(inp[driver])))
+    lines += [line_input(inp, line, driver) for line, driver in LINES.items()]
     lines += [
         ("Cost of capital", rate(inp["cost_of_capital"])),
         ("Continuing value", method_text(inp, result["growth_after_forecast_period"])),
@@ -663,73 +708,98 @@ def report(result):
         lines.append(("Forecast period", years_text(dcf["forecast_years"])))
     if reverse:
         lines.append(("Share price", money(reverse["share_price"])))
-    out += ["## Inputs", "", "| Input | Value |", "|---|---:|"]
-    out += [f"| {label} | {value} |" for label, value in lines]
+    return lines
 
-    # --- Results ---
-    out += ["", "## Results", ""]
+
+def reverse_detail(reverse, rows):
+    """The sentence after the market-implied forecast period: the values around the price."""
+    status, years = reverse["status"], reverse["years"]
+    if status == "found" and years < len(rows):
+        return (f" Value per share is {money(rows[years - 1]['value_per_share'])} with {years}"
+                f" and {money(rows[years]['value_per_share'])} with {years + 1}.")
+    if status == "found":
+        return f" Value per share is {money(rows[-1]['value_per_share'])} with {years}."
+    if status == "less_than_1":
+        return f" Even a one-year forecast period is worth {money(rows[0]['value_per_share'])} a share."
+    if status == "more_than_max":
+        return f" After {len(rows)} years value per share is only {money(rows[-1]['value_per_share'])}."
+    best = max(rows, key=lambda row: row["value_per_share"])
+    return (f" No forecast period reaches the price: value per share peaks at"
+            f" {money(best['value_per_share'])} ({best['year']}-year forecast period) and falls"
+            f" after that, because with these drivers growth costs more than it earns.")
+
+
+def result_lines(result):
+    """The bullets of the results: the DCF value, the market-implied forecast period, and the gap between them."""
+    dcf, reverse = result["dcf"], result["reverse_dcf"]
+    out = []
     if dcf:
         out.append(f"- **DCF value per share: {money(dcf['value_per_share'])}** with a"
                    f" {dcf['forecast_years']}-year forecast period (shareholder value"
                    f" {money(dcf['shareholder_value'])}).")
     if reverse:
-        price, status, years = money(reverse["share_price"]), reverse["status"], reverse["years"]
-        headline = f"- **Market-implied forecast period: {reverse['label']}** at a share price of {price}."
-        if status == "found" and years < len(rows):
-            detail = (f" Value per share is {money(rows[years - 1]['value_per_share'])} with {years}"
-                      f" and {money(rows[years]['value_per_share'])} with {years + 1}.")
-        elif status == "found":
-            detail = f" Value per share is {money(rows[-1]['value_per_share'])} with {years}."
-        elif status == "less_than_1":
-            detail = (f" Even a one-year forecast period is worth"
-                      f" {money(rows[0]['value_per_share'])} a share.")
-        elif status == "more_than_max":
-            detail = (f" After {len(rows)} years value per share is only"
-                      f" {money(rows[-1]['value_per_share'])}.")
-        else:
-            best = max(rows, key=lambda row: row["value_per_share"])
-            detail = (f" No forecast period reaches the price: value per share peaks at"
-                      f" {money(best['value_per_share'])} ({best['year']}-year forecast period) and falls"
-                      f" after that, because with these drivers growth costs more than it earns.")
-        out.append(headline + detail)
+        out.append(f"- **Market-implied forecast period: {reverse['label']}** at a share price of"
+                   f" {money(reverse['share_price'])}." + reverse_detail(reverse, result["rows"]))
     if dcf and reverse:
         gap = dcf["value_per_share"] / reverse["share_price"] - 1
         out.append(f"- The DCF value is {abs(gap) * 100:.1f}% {'above' if gap >= 0 else 'below'}"
                    " the share price.")
+    return out
 
-    # --- Tables: show as far as the later of the two answers, plus one year ---
+
+def shown_rows(result):
+    """The rows the tables show: as far as the later of the two answers, plus one year."""
+    rows, dcf, reverse = result["rows"], result["dcf"], result["reverse_dcf"]
+    if reverse and reverse["status"] == "more_than_max":
+        return rows
     last = max(5, dcf["forecast_years"] if dcf else 0,
                (reverse["years"] or 0) + 1 if reverse else 0)
-    if reverse and reverse["status"] == "more_than_max":
-        last = len(rows)
-    shown = rows[:min(last, len(rows))]
+    return rows[:last]
 
-    out += ["", "## Free cash flow", "", markdown_table(
+
+def row_note(row, dcf, reverse):
+    """Marks the forecast period's row and the market-implied one."""
+    notes = []
+    if dcf and row["year"] == dcf["forecast_years"]:
+        notes.append("your forecast period")
+    if reverse and row["year"] == reverse["years"]:
+        notes.append("market-implied")
+    return ", ".join(notes)
+
+
+def cash_flow_table(shown, base_year):
+    return markdown_table(
         ["Year", "Sales", "Operating profit", "Cash taxes", "NOPAT",
          "Fixed-capital investment", "Working-capital investment", "Free cash flow",
          "PV of free cash flow"],
-        [[year_text(row["year"])] + [money(row[key]) for key in (
+        [[year_label(row["year"], base_year)] + [money(row[key]) for key in (
             "sales", "operating_profit", "cash_taxes", "nopat", "fixed_capital_investment",
             "working_capital_investment", "free_cash_flow", "pv_free_cash_flow")]
-         for row in shown])]
+         for row in shown])
 
-    def mark(row):
-        notes = []
-        if dcf and row["year"] == dcf["forecast_years"]:
-            notes.append("your forecast period")
-        if reverse and row["year"] == reverse["years"]:
-            notes.append("market-implied")
-        return ", ".join(notes)
 
+def value_table(shown, base_year, dcf, reverse):
+    return markdown_table(
+        ["Year", "Cumulative PV of free cash flow", "PV of continuing value",
+         "Corporate value", "Shareholder value", "Value per share", ""],
+        [[year_label(row["year"], base_year)] + [money(row[key]) for key in (
+            "cumulative_pv_free_cash_flow", "pv_continuing_value", "corporate_value",
+            "shareholder_value", "value_per_share")] + [row_note(row, dcf, reverse)]
+         for row in shown])
+
+
+def report(result):
+    """The results as a short Markdown report."""
+    inp, dcf, reverse = result["inputs"], result["dcf"], result["reverse_dcf"]
+    base_year, shown = inp.get("base_year"), shown_rows(result)
+    out = report_title(inp)
+    out += ["## Inputs", "", "| Input | Value |", "|---|---:|"]
+    out += [f"| {label} | {value} |" for label, value in input_rows(result)]
+    out += ["", "## Results", ""] + result_lines(result)
+    out += ["", "## Free cash flow", "", cash_flow_table(shown, base_year)]
     out += ["", "## Value by forecast period", "",
             "Each row is the value if the forecast period ends in that year.", "",
-            markdown_table(
-                ["Year", "Cumulative PV of free cash flow", "PV of continuing value",
-                 "Corporate value", "Shareholder value", "Value per share", ""],
-                [[year_text(row["year"])] + [money(row[key]) for key in (
-                    "cumulative_pv_free_cash_flow", "pv_continuing_value", "corporate_value",
-                    "shareholder_value", "value_per_share")] + [mark(row)]
-                 for row in shown])]
+            value_table(shown, base_year, dcf, reverse)]
     return "\n".join(out)
 
 

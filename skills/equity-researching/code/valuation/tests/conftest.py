@@ -22,7 +22,7 @@ figures.py holds the published numbers; util.py holds the helpers and
 tolerances the tests share; the run and save fixtures below run dcf.py from
 the command line.
 
-HOW TO RUN (from the scripts folder, the one holding dcf.py)
+HOW TO RUN (from the valuation folder, the one holding dcf.py)
     python3 -B -m pytest tests                          every test
     python3 -B -m pytest tests/test_inputs.py           one file
     python3 -B -m pytest tests -k reverse               tests whose name has "reverse"

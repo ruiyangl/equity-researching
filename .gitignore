@@ -1,4 +1,4 @@
 __pycache__/
 *.pyc
 .pytest_cache/
-/skills/equity-researching/scripts/commands
+/skills/equity-researching/code/commands

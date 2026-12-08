@@ -19,12 +19,13 @@ skills/equity-researching/
     memo-standard.md                report templates, completeness contract, pre-emit checklist
     valuation-framework.md          Value Lock (price-blind) and the market read (reverse DCF)
     entry-exit-framework.md         buy and sell levels, sizing, tranches, exit rules
-  scripts/
-    dcf.py                          DCF and reverse DCF from "Expectations Investing"
-    tests/                          pytest tests against the book's own numbers, one file per group
-      conftest.py                   pytest setup: makes dcf importable; lists the groups
-      util.py                       shared tolerances, helpers, and the tests' log
-      figures.py                    the published numbers the tests compare against
+  code/
+    valuation/
+      dcf.py                        DCF and reverse DCF from "Expectations Investing"
+      tests/                        pytest tests against the book's own numbers, one file per group
+        conftest.py                 pytest setup: makes dcf importable; lists the groups
+        util.py                     shared tolerances, helpers, and the tests' log
+        figures.py                  the published numbers the tests compare against
 archive/dcf-v1-2026-11-11/          superseded DCF engine, kept for reference only
 ```
 
@@ -36,14 +37,14 @@ The `description` in `plugin.json` is the `SKILL.md` frontmatter description cut
 
 ## The DCF script
 
-`scripts/dcf.py` implements the DCF and reverse DCF of *Expectations Investing* (Rappaport and Mauboussin, revised edition). It uses the Python standard library only.
+`code/valuation/dcf.py` implements the DCF and reverse DCF of *Expectations Investing* (Rappaport and Mauboussin, revised edition). It uses the Python standard library only.
 
 - The comment at the top of `dcf.py` explains the method and every input.
 - **The forecast is in amounts.** Each of the five lines (sales, operating profit, cash taxes, fixed- and working-capital investment) takes yearly amounts, a rate (the book's value driver), or both. `projection()` builds the amounts: a given amount wins for its year; any other year comes from the line's rate by the book's arithmetic. `build_rows()`, the valuation, reads only the amounts. Pass a source's projections as amounts; never convert them into rates (the old `projection_inputs` did, and was removed). A line with amounts and no rate ends the table at its last amount.
 - Example inputs: `python3 dcf.py --example`
 - Report: `python3 dcf.py inputs.json` (add `--json` for machine-readable output)
 - Logging, on stderr: `--log-level DEBUG|INFO|WARNING|ERROR` (default WARNING). DEBUG logs every row, INFO the answers, WARNING a negative value per share or no market-implied forecast period, ERROR an unreadable or rejected inputs file. stdout carries only the report or JSON. Logger name `dcf`, so tests see it through pytest's `--log-cli-level`.
-- Tests use pytest, from `skills/equity-researching/scripts/`: `python3 -B -m pytest tests`
+- Tests use pytest, from `skills/equity-researching/code/valuation/`: `python3 -B -m pytest tests`
 - One file: `python3 -B -m pytest tests/test_reverse_dcf.py` (files: `test_book_table_2_1`, `test_continuing_value`, `test_authors_spreadsheet`, `test_reverse_dcf`, `test_inputs`, `test_command_line`, `test_published_models`, `test_real_companies`, `test_real_companies_mid_year`); by name: `-k reverse`
 - Where pytest is not installed (many system Pythons refuse pip installs), run it through uv: `uv run --no-project --with pytest python -B -m pytest tests`
 - A new test goes in the file for its group; numbers from the book or the spreadsheet go in `tests/figures.py`.
@@ -85,4 +86,4 @@ Rules for the script:
 
 - This repository is **public**. Do not commit portfolio holdings, account details, credentials, reports about the owner's positions, or local paths.
 - Commit and push only when asked.
-- Python cache files are ignored (`.gitignore`); run scripts with `python3 -B` to avoid creating them.
+- Python cache files are ignored (`.gitignore`); run Python with `python3 -B` to avoid creating them.

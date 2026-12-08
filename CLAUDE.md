@@ -35,7 +35,7 @@ The documents cite each other by section number (for example "valuation-framewor
 
 The `description` in `plugin.json` is the `SKILL.md` frontmatter description cut off at 500 characters. If you change the frontmatter description, update `plugin.json` to match.
 
-## The DCF script
+## The Valuation Framework
 
 `code/valuation/dcf.py` implements the DCF and reverse DCF of *Expectations Investing* (Rappaport and Mauboussin, revised edition). It uses the Python standard library only.
 

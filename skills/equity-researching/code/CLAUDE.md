@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working in `ski
 ```
 code/
   CLAUDE.md                 this file: tooling and checks for all the code
-  pyproject.toml            the `lint` group (complexipy, ruff), [tool.ruff] and [tool.complexipy]
+  pyproject.toml            [project] (the Python version only), the `lint` group (complexipy, ruff), [tool.ruff] and [tool.complexipy]
   uv.lock                   the exact versions uv installs
   Makefile                  lint, complexity check and tests (`make help` lists them)
   check_complexity.py       fails a change that makes a function's cognitive complexity worse

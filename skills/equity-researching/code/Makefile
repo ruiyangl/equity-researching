@@ -23,11 +23,15 @@ AFFECTED := $(if $(filter $(SHARED),$(CHANGED)),$(MODULES),$(filter $(MODULES),$
 MODULE ?= $(AFFECTED)
 
 # [study] to target a command instead of file in the Makefile, use .PHONY
-# [study] the "." infront of a name meaning 
+# [study] the "." in front of a name means make never picks the target as the default goal (the one plain `make`
+#         runs); by convention it marks a helper that other targets depend on, not one you run yourself
+# [study] study notes go above a target, never in its recipe: a tab-indented line is a shell command, so make
+#         prints a `#` comment there before running it
+# [study] each recipe line runs in its own new shell
+# [study] @ stops make from printing the command line before running it; the command still runs and its output
+#         still reaches the terminal
 .PHONY: .uv
 .uv: ## Check that uv is installed
-	# [study] each recipe line runs in its own new shell
-	# [study] @ hides the if command but still runs it. The output is still produced to the terminal
 	@uv --version || echo 'Please install uv: https://docs.astral.sh/uv/getting-started/installation/'
 
 .PHONY: install
@@ -50,9 +54,11 @@ complexity: .uv ## Check the cognitive complexity of everything changed since BA
 complexity-staged: .uv ## Check the cognitive complexity of what is staged, before committing
 	uv run --group lint $(CHECK_COMPLEXITY) --staged
 
+# [study] if a recipe line fails, make stops and the lines after it don't run
+# [study] make expands $(if ...) before the shell sees the line, so the shell only gets one of the two echos, and
+#         echo never fails; with no changed module MODULE is empty and the for loop has nothing to loop over
 .PHONY: test
 test: .uv ## Test the modules changed since BASE (all if a shared file changed); MODULE=valuation picks one
-	# [study] if a line fails, make stops and the lines after it don't run, so a failed if condition means the for loop never gets executed
 	@$(if $(strip $(MODULE)),echo 'testing: $(MODULE)',echo 'no module changed since $(BASE): nothing to test')
 	@for module in $(MODULE); do \
 		(cd $$module && uv run --no-project --with pytest python -B -m pytest tests) || exit 1; \

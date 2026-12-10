@@ -456,6 +456,7 @@ def projection(inp):
     forecast = []
     last_sales = inp.get("starting_sales")
     for year in range(1, table_years(inp) + 1):
+        # [study] `# noqa: B023` tells ruff not to report rule B023 on that line; it changes nothing at run time.
         # amount() calls each lambda at once, inside this pass of the loop, so it sees this year's values (B023).
         sales = amount("sales", year, lambda growth: last_sales * (1 + growth))  # noqa: B023
         operating_profit = amount("operating_profit", year, lambda margin: sales * margin)  # noqa: B023

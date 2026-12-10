@@ -43,7 +43,8 @@ GUIDE = 'agent_docs/complexity.md'
 # by a `[rule, ...]` list only silences those suggestions. Only a `(reason)` directly after the marker counts as
 # a reason.
 _IGNORE = re.compile(
-    r'#[ \t]*(?:complexipy[ \t]*:[ \t]*ignore|noqa[ \t]*:[ \t]*complexipy)\b(?![ \t]*\[)[ \t]*(?:\((?P<reason>[^)]*)\))?',
+    r'#[ \t]*(?:complexipy[ \t]*:[ \t]*ignore|noqa[ \t]*:[ \t]*complexipy)\b'
+    r'(?![ \t]*\[)[ \t]*(?:\((?P<reason>[^)]*)\))?',
     re.IGNORECASE,
 )
 

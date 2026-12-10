@@ -47,8 +47,8 @@ import pytest
 # dcf.py sits in the folder above this one.
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import dcf  # noqa: E402  (needs the line above)
-from util import log  # noqa: E402
+import dcf
+from util import log
 
 
 @pytest.fixture

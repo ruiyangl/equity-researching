@@ -5,9 +5,16 @@ Gateway (Online Tutorial 9). Sources in figures.py."""
 import pytest
 
 import dcf
-from figures import (DOMINOS_VALUE_PER_SHARE, DOMINOS_YEAR_1, DOMINOS_YEAR_8, GATEWAY,
-                     GATEWAY_MARKET_IMPLIED_YEARS, GATEWAY_VALUE_PER_SHARE, GATEWAY_YEAR_1,
-                     GATEWAY_YEAR_7)
+from figures import (
+    DOMINOS_VALUE_PER_SHARE,
+    DOMINOS_YEAR_1,
+    DOMINOS_YEAR_8,
+    GATEWAY,
+    GATEWAY_MARKET_IMPLIED_YEARS,
+    GATEWAY_VALUE_PER_SHARE,
+    GATEWAY_YEAR_1,
+    GATEWAY_YEAR_7,
+)
 from util import EXACT, SHEET
 
 

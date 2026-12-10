@@ -10,3 +10,34 @@ paths = [
     "valuation",
     ]
 max-complexity-allowed = 15
+
+[tool.ruff]
+# Fits the code as written: most lines are under 120 and only check_complexity.py goes past it.
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+# Listed explicitly, so a newer ruff does not change what is checked.
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes: unused names, undefined names
+    "I",    # import order
+    "UP",   # newer Python syntax
+    "B",    # bugbear: likely bugs
+    "C4",   # comprehensions
+    "SIM",  # simplifications
+    "PIE",  # unnecessary code
+    "RUF",  # ruff's own checks
+]
+ignore = [
+    "B905",  # zip() without strict=: adding it changes behaviour when lengths differ
+]
+
+[tool.ruff.format]
+# The valuation code uses double quotes, check_complexity.py (from pydantic) single quotes: keep each.
+quote-style = "preserve"
+
+[tool.ruff.lint.isort]
+# The tests import these from code/valuation and its tests/ folder (conftest.py puts them on the path).
+known-first-party = ["dcf", "figures", "util"]

@@ -4,13 +4,13 @@
 
 **When to check**: Before committing a change to a Python file in `code/`, or before you add a branch to a function that is already over the limit
 
-`check_complexity.py` scores functions with [complexipy](https://github.com/rohaquinlop/complexipy) and compares each one with its version before the change. The limit is `max-complexity-allowed` in `[tool.complexipy]` in the `pyproject.toml` at the top of the repository, and the check covers the directories listed in `paths` there. A change fails when it adds a function over the limit, takes a function over the limit, or makes a function that is already over the limit more complex. Functions already over the limit pass until a change makes them worse. A function moved under the same name is compared with the function it replaces. A renamed function passes when its score is unchanged, and counts as new when it also grew. So does a function moved in from outside the checked directories.
+`check_complexity.py` scores functions with [complexipy](https://github.com/rohaquinlop/complexipy) and compares each one with its version before the change. The limit is `max-complexity-allowed` in `[tool.complexipy]` in `code/pyproject.toml`, and the check covers the directories listed in `paths` there (relative to `code/`). A change fails when it adds a function over the limit, takes a function over the limit, or makes a function that is already over the limit more complex. Functions already over the limit pass until a change makes them worse. A function moved under the same name is compared with the function it replaces. A renamed function passes when its score is unchanged, and counts as new when it also grew. So does a function moved in from outside the checked directories.
 
-Run it from the top of the repository (uv installs complexipy from the `lint` group in `pyproject.toml`):
+Run it from `code/`, with `make complexity` or directly (uv installs complexipy from the `lint` group in `pyproject.toml`):
 
 ```
-uv run --group lint skills/equity-researching/code/check_complexity.py --staged       # what you are about to commit
-uv run --group lint skills/equity-researching/code/check_complexity.py --base HEAD    # everything changed since the last commit, untracked files included
+uv run --group lint check_complexity.py --staged       # what you are about to commit
+uv run --group lint check_complexity.py --base HEAD    # everything changed since the last commit, untracked files included
 ```
 
 ## Failures

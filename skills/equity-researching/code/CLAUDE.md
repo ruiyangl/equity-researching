@@ -22,15 +22,17 @@ code/
       figures.py            the published numbers the tests compare against
 ```
 
-This directory is the code's own project, with `valuation/` as its first module. A new module is a folder beside `valuation/`; add it to `paths` in `[tool.complexipy]` so the complexity check covers it.
+This directory is the code's own project, with `valuation/` as its first module. A new module is a folder beside `valuation/` with its own `tests/` folder; add it to `paths` in `[tool.complexipy]` so the complexity check covers it. The Makefile finds it by its `tests/` folder.
+
+**Modules never import each other.** Code that more than one module uses lives in `lib/`, beside the modules (add it to `paths` too when you create it). Modules may import from `lib/`; `lib/` imports from no module.
 
 ## Checking a change
 
-Run `make` from this directory before calling a change done. Every command here (make, uv, ruff, `check_complexity.py`) runs from this directory, where `pyproject.toml` is. `make` runs, in order:
+Run `make` from this directory before calling a change done. Every command here (make, uv, ruff, `check_complexity.py`) runs from this directory, where `pyproject.toml` is. `make` checks what the change touches, and runs, in order:
 
 - `make lint`: `ruff check` over this directory, with the rules in `[tool.ruff]`.
 - `make complexity`: `check_complexity.py --base HEAD`, every changed Python file under the `paths` in `[tool.complexipy]` against the last commit, untracked files included. `make complexity BASE=main` checks a whole branch; `make complexity-staged` checks only what is staged.
-- `make test`: the `dcf.py` tests.
+- `make test`: the tests of each module changed since `HEAD` (untracked files included). A change to anything shared (`lib/`, `pyproject.toml`, `uv.lock`, `Makefile`) tests every module. A change to documentation alone tests none. `make test MODULE=valuation` tests one module.
 
 uv installs the tools from `uv.lock` on first use; `make install` does it up front.
 

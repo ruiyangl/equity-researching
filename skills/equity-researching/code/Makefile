@@ -1,16 +1,33 @@
 .DEFAULT_GOAL := all
 
 # Run from this directory (skills/equity-researching/code/), which holds pyproject.toml and uv.lock.
-VALUATION := valuation
 CHECK_COMPLEXITY := check_complexity.py
 
-# The revision `make complexity` compares the working tree with, e.g. `make complexity BASE=main`.
+# The revision `make complexity` and `make test` compare the working tree with, e.g. `make test BASE=main`.
 BASE ?= HEAD
 
+# A module is a folder here with a tests/ folder: valuation, later market-sentiment, ...
+# Modules never import each other; code more than one module uses lives in lib/.
+MODULES := $(patsubst %/tests/,%,$(wildcard */tests/))
+
+# What every module may depend on: a change to one of these tests every module.
+SHARED := lib pyproject.toml uv.lock Makefile
+
+# The top-level files and folders changed since BASE, untracked files included.
+CHANGED := $(sort $(foreach file, \
+	$(shell git diff --name-only --relative $(BASE)) $(shell git ls-files --others --exclude-standard), \
+	$(firstword $(subst /, ,$(file)))))
+
+# The modules to test: every one if something shared changed, else the changed ones.
+AFFECTED := $(if $(filter $(SHARED),$(CHANGED)),$(MODULES),$(filter $(MODULES),$(CHANGED)))
+MODULE ?= $(AFFECTED)
+
 # [study] to target a command instead of file in the Makefile, use .PHONY
-# [study] the "." infront of 
+# [study] the "." infront of a name meaning 
 .PHONY: .uv
 .uv: ## Check that uv is installed
+	# [study] each recipe line runs in its own new shell
+	# [study] @ hides the if command but still runs it. The output is still produced to the terminal
 	@uv --version || echo 'Please install uv: https://docs.astral.sh/uv/getting-started/installation/'
 
 .PHONY: install
@@ -34,11 +51,19 @@ complexity-staged: .uv ## Check the cognitive complexity of what is staged, befo
 	uv run --group lint $(CHECK_COMPLEXITY) --staged
 
 .PHONY: test
-test: .uv ## Run the dcf.py tests
-	cd $(VALUATION) && uv run --no-project --with pytest python -B -m pytest tests
+test: .uv ## Test the modules changed since BASE (all if a shared file changed); MODULE=valuation picks one
+	# [study] if a line fails, make stops and the lines after it don't run, so a failed if condition means the for loop never gets executed
+	@$(if $(strip $(MODULE)),echo 'testing: $(MODULE)',echo 'no module changed since $(BASE): nothing to test')
+	@for module in $(MODULE); do \
+		(cd $$module && uv run --no-project --with pytest python -B -m pytest tests) || exit 1; \
+	done
+
+.PHONY: test-all
+test-all: ## Test every module
+	@$(MAKE) --no-print-directory test MODULE="$(MODULES)"
 
 .PHONY: all
-all: lint complexity test ## Run ruff, the complexity check and the tests
+all: lint complexity test ## Run ruff, the complexity check and the tests of the changed modules
 
 .PHONY: help
 help: ## Show this help (usage: make help)

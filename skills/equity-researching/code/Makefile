@@ -71,11 +71,6 @@ test-all: ## Test every module
 .PHONY: all
 all: lint complexity test ## Run ruff, the complexity check and the tests of the changed modules
 
-# [study] git runs hooks from .git/hooks; copying them (not linking) means switching branches never changes a hook
-.PHONY: hooks
-hooks: ## Install the git hooks: pre-commit (lint, complexity-staged) and pre-push (all, against origin/main)
-	cp git-hooks/pre-commit git-hooks/pre-push "$$(git rev-parse --git-path hooks)/"
-
 .PHONY: help
 help: ## Show this help (usage: make help)
 	@echo "Usage: make [recipe]"

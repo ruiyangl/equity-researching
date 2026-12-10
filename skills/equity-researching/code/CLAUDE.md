@@ -11,7 +11,6 @@ code/
   uv.lock                   the exact versions uv installs
   Makefile                  lint, complexity check and tests (`make help` lists them)
   check_complexity.py       fails a change that makes a function's cognitive complexity worse
-  git-hooks/                pre-commit and pre-push hooks that run the checks (`make hooks` installs them)
   agent_docs/
     complexity.md           how to fix a function check_complexity.py reports
   valuation/
@@ -36,8 +35,6 @@ Run `make` from this directory before calling a change done. Every command here 
 - `make test`: the tests of each module changed since `HEAD` (untracked files included). A change to anything shared (`lib/`, `pyproject.toml`, `uv.lock`, `Makefile`) tests every module. A change to documentation alone tests none. `make test MODULE=valuation` tests one module.
 
 uv installs the tools from `uv.lock` on first use; `make install` does it up front.
-
-`make hooks` installs the git hooks in `git-hooks/`: before a commit, `make lint complexity-staged`; before a push, `make all` against `origin/main`. Never skip them with `--no-verify` (the repository's `.claude/settings.json` denies it); fix what they report instead. CI (`.github/workflows/checks.yml` at the top of the repository) runs ruff, the complexity check and every module's tests on each pull request, and `main` accepts only changes that pass.
 
 When the complexity check fails, follow `agent_docs/complexity.md`: split the function, never change what it computes. Functions already over the limit pass until a change makes them worse. The check compares a function with its version before the change, so a function moved between files in an uncommitted change looks new: commit a move on its own first.
 

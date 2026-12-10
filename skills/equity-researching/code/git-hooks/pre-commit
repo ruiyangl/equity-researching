@@ -1,5 +1,0 @@
-#!/bin/sh
-# Runs before every commit: ruff and the complexity check of what is staged.
-# Installed by `make hooks`. `git commit --no-verify` skips it; CI runs the same checks on every PR.
-set -e
-make -C "$(git rev-parse --show-toplevel)/skills/equity-researching/code" --no-print-directory lint complexity-staged

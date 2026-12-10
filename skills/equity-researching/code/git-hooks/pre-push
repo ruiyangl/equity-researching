@@ -1,7 +1,0 @@
-#!/bin/sh
-# Runs before every push: ruff, then the complexity check and the tests of everything changed since the branch
-# left origin/main (the working tree, so uncommitted changes count too).
-# Installed by `make hooks`. `git push --no-verify` skips it; CI runs the same checks on every PR.
-set -e
-base=$(git merge-base HEAD origin/main)
-make -C "$(git rev-parse --show-toplevel)/skills/equity-researching/code" --no-print-directory all BASE="$base"

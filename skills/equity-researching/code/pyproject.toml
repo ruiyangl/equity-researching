@@ -1,3 +1,9 @@
+[project]
+# Only so uv knows the Python version. There is no [build-system], so uv never builds or installs this as a package.
+name = "equity-researching-code"
+version = "0"
+requires-python = ">=3.12"
+
 [dependency-groups]
 lint = [
     "complexipy==8.3.0",

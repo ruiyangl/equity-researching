@@ -93,7 +93,7 @@ def test_discounting_must_be_one_of_the_three():
 # --- The forecast as amounts, rates, or both ---------------------------------
 
 AMOUNTS = {line: TABLE_2_1[line] for line in dcf.LINES}       # the book's table 2.1
-RATES_ONLY = changed(ILLUSTRATION, starting_sales=None, **{driver: None for driver in dcf.DRIVERS})
+RATES_ONLY = changed(ILLUSTRATION, starting_sales=None, **dict.fromkeys(dcf.DRIVERS))
 
 
 def test_amounts_are_used_as_given():

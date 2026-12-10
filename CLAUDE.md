@@ -19,14 +19,7 @@ skills/equity-researching/
     memo-standard.md                report templates, completeness contract, pre-emit checklist
     valuation-framework.md          Value Lock (price-blind) and the market read (reverse DCF)
     entry-exit-framework.md         buy and sell levels, sizing, tranches, exit rules
-  code/
-    valuation/
-      CLAUDE.md                     the DCF's method, commands, tests and rules
-      dcf.py                        DCF and reverse DCF from "Expectations Investing"
-      tests/                        pytest tests against the book's own numbers, one file per group
-        conftest.py                 pytest setup: makes dcf importable; lists the groups
-        util.py                     shared tolerances, helpers, and the tests' log
-        figures.py                  the published numbers the tests compare against
+  code/                             the skill's Python code and its checks: see code/CLAUDE.md
 archive/dcf-v1-2026-11-11/          superseded DCF engine, kept for reference only
 ```
 
@@ -38,7 +31,7 @@ The `description` in `plugin.json` is the `SKILL.md` frontmatter description cut
 
 ## The Valuation Framework
 
-`code/valuation/` holds `dcf.py`, the DCF and reverse DCF of *Expectations Investing*, and its tests. Its method, commands, tests and rules are in `code/valuation/CLAUDE.md`; read it before changing anything there.
+`code/valuation/` holds `dcf.py`, the DCF and reverse DCF of *Expectations Investing*, and its tests. Before changing any code, read `code/CLAUDE.md` (layout, tooling, and the checks every change must pass) and, for the valuation, `code/valuation/CLAUDE.md` (its method, tests and rules).
 
 **Status:** the skill's documents do not reference `dcf.py` yet. Wiring it into the workflow (gathering its inputs, and using it for the Value Lock and/or the reverse DCF) is an open decision for the owner. Do not make that change without asking.
 
@@ -53,4 +46,3 @@ The `description` in `plugin.json` is the `SKILL.md` frontmatter description cut
 
 - This repository is **public**. Do not commit portfolio holdings, account details, credentials, reports about the owner's positions, or local paths.
 - Commit and push only when asked.
-- Python cache files are ignored (`.gitignore`); run Python with `python3 -B` to avoid creating them.

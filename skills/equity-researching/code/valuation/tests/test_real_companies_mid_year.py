@@ -80,7 +80,7 @@ STRICT_GRID = [pytest.param(answer, id=grid_id(answer), marks=pytest.mark.xfail(
 @pytest.mark.parametrize("year", range(YEARS))
 def test_free_cash_flow_matches_the_filing(run, save, year):
     # The filing prints whole millions: 2026 adds up to 583 against 582 printed.
-    code, out, err = run(save(inputs(C["answers"][0], C["discounting"])), "--json")
+    _code, out, _err = run(save(inputs(C["answers"][0], C["discounting"])), "--json")
     free_cash_flow = json.loads(out)["rows"][year]["free_cash_flow"]
     log_comparison(f"{C['years'][year]} free cash flow", free_cash_flow, C["free_cash_flow"][year], 1)
     assert free_cash_flow == pytest.approx(C["free_cash_flow"][year], abs=1 + 1e-9)

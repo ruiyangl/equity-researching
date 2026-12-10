@@ -9,9 +9,11 @@ During a merge, `--staged` reports a function only when it is worse than in both
 Each failure lists complexipy's suggestions for the function and links the cases in `agent_docs/complexity.md`.
 The limit and the checked roots come from `[tool.complexipy]` in `pyproject.toml`.
 
-Usage, from the top of the repository (uv installs complexipy from the `lint` group in `pyproject.toml`):
-    uv run --group lint skills/equity-researching/code/check_complexity.py --staged    # the index against HEAD
-    uv run --group lint skills/equity-researching/code/check_complexity.py --base REF  # the working tree against REF
+Run it from the directory that holds `pyproject.toml`; it reports paths relative to that directory.
+
+Usage (uv installs complexipy from the `lint` group in `pyproject.toml`):
+    uv run --group lint check_complexity.py --staged        # the index against HEAD
+    uv run --group lint check_complexity.py --base REF      # the working tree against REF
 """
 
 from __future__ import annotations
@@ -34,14 +36,15 @@ from typing import Literal
 
 from complexipy import FunctionComplexity, code_complexity
 
-GUIDE = 'skills/equity-researching/code/agent_docs/complexity.md'
+GUIDE = 'agent_docs/complexity.md'
 
 # complexipy drops a function for either marker, in any case, with its words whole and separated by spaces or
 # tabs only, on its own line above the function or on one of its decorator or signature lines. A marker followed
 # by a `[rule, ...]` list only silences those suggestions. Only a `(reason)` directly after the marker counts as
 # a reason.
 _IGNORE = re.compile(
-    r'#[ \t]*(?:complexipy[ \t]*:[ \t]*ignore|noqa[ \t]*:[ \t]*complexipy)\b(?![ \t]*\[)[ \t]*(?:\((?P<reason>[^)]*)\))?',
+    r'#[ \t]*(?:complexipy[ \t]*:[ \t]*ignore|noqa[ \t]*:[ \t]*complexipy)\b'
+    r'(?![ \t]*\[)[ \t]*(?:\((?P<reason>[^)]*)\))?',
     re.IGNORECASE,
 )
 
@@ -119,7 +122,8 @@ def _read_objects(specs: Sequence[str]) -> list[str]:
 
 def _changed_files(revisions: Sequence[str], roots: Sequence[str]) -> list[_Change]:
     """Every changed `.py` file under `roots`, with renames paired."""
-    fields = _git('diff', '--name-status', '-z', '-M', *revisions, '--', *roots).decode().split('\0')
+    # `--relative`: paths relative to this directory, as `ls-files` gives them and `Path` reads them.
+    fields = _git('diff', '--name-status', '--relative', '-z', '-M', *revisions, '--', *roots).decode().split('\0')
     changes: list[_Change] = []
     i = 0
     while i < len(fields) - 1:
@@ -140,8 +144,9 @@ def _untracked_files(roots: Sequence[str]) -> list[_Change]:
 
 def _load(changes: list[_Change], base: str, staged: bool) -> None:
     """Read both sides of each change, the new side from the index when `staged`, else from the working tree."""
-    olds = iter(_read_objects([f'{base}:{c.old_path}' for c in changes if c.old_path]))
-    news = iter(_read_objects([f':{c.new_path}' for c in changes if c.new_path] if staged else []))
+    # `./`: git reads `rev:path` from the top of the repository, `rev:./path` from this directory.
+    olds = iter(_read_objects([f'{base}:./{c.old_path}' for c in changes if c.old_path]))
+    news = iter(_read_objects([f':./{c.new_path}' for c in changes if c.new_path] if staged else []))
     for c in changes:
         c.old_source = next(olds) if c.old_path else None
         if c.new_path:

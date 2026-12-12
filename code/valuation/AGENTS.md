@@ -35,5 +35,5 @@ The spreadsheet cases compare against cached cell values with a relative toleran
 Every change must keep them passing.
 
 Rules for the script:
-- **Keep it small and faithful to the book.** A larger general-purpose engine was rejected as too complex; it is the one in `archive/dcf-v1-2026-11-11/` at the top of the repository. Do not add modes, options or diagnostics nobody asked for, and do not build on the archived code. The `discounting` option is the one exception, asked for by the owner; the default stays the book's.
+- **Keep it small and faithful to the book.** A larger general-purpose engine was rejected as too complex; it was deleted, and survives only in the git history (`archive/dcf-v1-2026-11-11/`). Do not add modes, options or diagnostics nobody asked for, and do not bring the old engine back or build on it. The `discounting` option is the one exception, asked for by the owner; the default stays the book's.
 - New behaviour follows the book's formulas and gets a test taken from a worked example in the book or the authors' tutorials.

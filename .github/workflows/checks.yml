@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: skills/equity-researching/code
+        working-directory: code
     steps:
       - uses: actions/checkout@v4
         with:

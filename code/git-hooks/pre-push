@@ -4,4 +4,4 @@
 # Installed by `make hooks`. `git push --no-verify` skips it; CI runs the same checks on every PR.
 set -e
 base=$(git merge-base HEAD origin/main)
-make -C "$(git rev-parse --show-toplevel)/skills/equity-researching/code" --no-print-directory all BASE="$base"
+make -C "$(git rev-parse --show-toplevel)/code" --no-print-directory all BASE="$base"

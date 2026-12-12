@@ -1,6 +1,6 @@
-# The skill's code
+# The plugin's code
 
-This file provides guidance to coding agents when working in `skills/equity-researching/code/`. The repository's own `AGENTS.md`, at the top, still applies.
+This file provides guidance to coding agents when working in `code/`, the Python code every skill in the plugin may use. The repository's own `AGENTS.md`, at the top, still applies.
 
 ## Layout
 

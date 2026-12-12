@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := all
 
-# Run from this directory (skills/equity-researching/code/), which holds pyproject.toml and uv.lock.
+# Run from this directory (code/ at the top of the repository), which holds pyproject.toml and uv.lock.
 CHECK_COMPLEXITY := check_complexity.py
 
 # The revision `make complexity` and `make test` compare the working tree with, e.g. `make test BASE=main`.
